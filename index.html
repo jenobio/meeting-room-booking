@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사내 회의실 예약 시스템</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #333; }
+        label { display: block; margin-top: 10px; font-weight: bold; color: #555; }
+        input, select, button { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #007bff; color: white; border: none; font-size: 16px; cursor: pointer; margin-top: 15px; }
+        button:hover { background-color: #0056b3; }
+        .list-item { background: #f8f9fa; padding: 10px; border-left: 5px solid #007bff; margin-top: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .delete-btn { width: auto; background-color: #dc3545; padding: 5px 10px; margin: 0; font-size: 12px; }
+        .delete-btn:hover { background-color: #bd2130; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📅 회의실 예약 시스템</h1>
+    
+    <!-- 예약 입력 폼 -->
+    <form id="bookingForm">
+        <label for="room">회의실 선택</label>
+        <select id="room" required>
+            <option value="대회의실 (10인용)">대회의실 (10인용)</option>
+            <option value="중회의실 (6인용)">중회의실 (6인용)</option>
+            <option value="소회의실A (4인용)">소회의실A (4인용)</option>
+            <option value="소회의실B (4인용)">소회의실B (4인용)</option>
+        </select>
+
+        <label for="name">예약자 이름</label>
+        <input type="text" id="name" placeholder="이름을 입력하세요" required>
+
+        <label for="date">날짜 선택</label>
+        <input type="date" id="date" required>
+
+        <label for="startTime">시작 시간</label>
+        <input type="time" id="startTime" required>
+
+        <label for="endTime">종료 시간</label>
+        <input type="time" id="endTime" required>
+
+        <button type="submit">예약하기</button>
+    </form>
+
+    <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+
+    <h2>📋 현재 예약 현황</h2>
+    <div id="bookingList">
+        <!-- 예약 목록이 여기에 표시됩니다 -->
+    </div>
+</div>
+
+<script>
+    const bookingForm = document.getElementById('bookingForm');
+    const bookingList = document.getElementById('bookingList');
+
+    // 브라우저 저장소(LocalStorage)에서 기존 예약 데이터 가져오기
+    let bookings = JSON.parse(localStorage.getItem('roomBookings')) || [];
+
+    // 화면 로드 시 기존 예약 렌더링
+    function displayBookings() {
+        bookingList.innerHTML = '';
+        if (bookings.length === 0) {
+            bookingList.innerHTML = '<p style="text-align:center; color:#999;">등록된 예약이 없습니다.</p>';
+            return;
+        }
+        
+        bookings.forEach((booking, index) => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <div>
+                    <strong>[${booking.room}]</strong> ${booking.date} (${booking.startTime} ~ ${booking.endTime})<br>
+                    <span style="color:#666; font-size:14px;">예약자: ${booking.name}</span>
+                </div>
+                <button class="delete-btn" onclick="deleteBooking(${index})">취소</button>
+            `;
+            bookingList.appendChild(div);
+        });
+    }
+
+    // 예약 취소 함수
+    window.deleteBooking = function(index) {
+        if(confirm("예약을 취소하시겠습니까?")) {
+            bookings.splice(index, 1);
+            localStorage.setItem('roomBookings', JSON.stringify(bookings));
+            displayBookings();
+        }
+    }
+
+    // 예약 신청 등록 및 중복 체크
+    bookingForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const room = document.getElementById('room').value;
+        const name = document.getElementById('name').value;
+        const date = document.getElementById('date').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+
+        if (startTime >= endTime) {
+            alert('종료 시간은 시작 시간보다 늦어야 합니다.');
+            return;
+        }
+
+        // 중복 예약 검증 로직
+        const isDuplicate = bookings.some(b => {
+            return b.room === room && b.date === date && b.startTime < endTime && b.endTime > startTime;
+        });
+
+        if (isDuplicate) {
+            alert('❌ 선택하신 시간에 이미 해당 회의실 예약이 존재합니다.');
+            return;
+        }
+
+        // 새로운 예약 추가
+        bookings.push({ room, name, date, startTime, endTime });
+        localStorage.setItem('roomBookings', JSON.stringify(bookings));
+        
+        alert('✅ 예약이 완료되었습니다!');
+        bookingForm.reset();
+        displayBookings();
+    });
+
+    displayBookings();
+</script>
+
+</body>
+</html>
